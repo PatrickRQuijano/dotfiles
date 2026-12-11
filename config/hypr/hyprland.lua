@@ -70,6 +70,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("systemctl --user start hyprpolkitagent") -- password prompts for admin tasks
     hl.exec_cmd("nm-applet --indicator")                  -- Wi-Fi icon in the bar
+    hl.exec_cmd("~/.config/hypr/scripts/wifi-save-systemwide.sh") -- remember Wi-Fi passwords system-wide
     hl.exec_cmd("wl-paste --watch cliphist store")        -- clipboard history
 end)
 
