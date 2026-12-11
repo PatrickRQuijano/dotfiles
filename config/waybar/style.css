@@ -1,0 +1,106 @@
+/* Colours: dark theme matching the window borders */
+* {
+    font-family: "JetBrainsMono Nerd Font", "Font Awesome 7 Free", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(30, 30, 46, 0.85);
+    color: #cdd6f4;
+    border-radius: 10px;
+    border: 1px solid rgba(137, 180, 250, 0.3);
+}
+
+tooltip {
+    background: #1e1e2e;
+    border: 1px solid #89b4fa;
+    border-radius: 8px;
+}
+
+#workspaces {
+    margin-left: 6px;
+}
+
+#workspaces button {
+    color: #6c7086;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: transparent;
+}
+
+#workspaces button.active {
+    color: #1e1e2e;
+    background: #89b4fa;
+}
+
+#workspaces button.urgent {
+    background: #f38ba8;
+    color: #1e1e2e;
+}
+
+#workspaces button:hover {
+    background: rgba(137, 180, 250, 0.25);
+    color: #cdd6f4;
+}
+
+#window {
+    color: #a6adc8;
+    padding: 0 10px;
+}
+
+#clock {
+    font-weight: bold;
+    color: #cdd6f4;
+}
+
+#tray, #cpu, #memory, #backlight, #pulseaudio, #network, #battery {
+    padding: 0 8px;
+}
+
+#cpu { color: #89dceb; }
+#memory { color: #cba6f7; }
+#backlight { color: #f9e2af; }
+#pulseaudio { color: #89b4fa; }
+#pulseaudio.muted { color: #6c7086; }
+#network { color: #a6e3a1; }
+#network.disconnected { color: #6c7086; }
+#battery { color: #a6e3a1; }
+#battery.warning:not(.charging) { color: #fab387; }
+#battery.critical:not(.charging) { color: #f38ba8; font-weight: bold; }
+
+/* Pills: 8px side margin + 4px bar spacing + 8px module padding = 20px gaps,
+   the same as the gap between plain text modules (8 + 4 + 8). */
+#custom-claude {
+    color: #1e1e2e;
+    background: #d97757;
+    border: 1px solid #d97757;
+    border-radius: 8px;
+    padding: 0 10px;
+    margin: 4px 8px;
+    font-weight: bold;
+}
+
+#custom-claude:hover {
+    background: #e8957a;
+}
+
+/* Claude auto-approve widget */
+#custom-autoapprove {
+    padding: 0 10px;
+    margin: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
+#custom-autoapprove.on      { color: #a6e3a1; border-color: rgba(166, 227, 161, 0.35); }
+#custom-autoapprove.paused  { color: #6c7086; border-color: rgba(108, 112, 134, 0.5); }
+#custom-autoapprove.off     { color: #f38ba8; border-color: rgba(243, 139, 168, 0.4); }
+#custom-autoapprove.flash-allow { background: rgba(166, 227, 161, 0.25); }
+#custom-autoapprove.flash-ask   { background: rgba(249, 226, 175, 0.35); color: #f9e2af; }
+#custom-autoapprove:hover   { background: rgba(137, 180, 250, 0.15); }
+
+#custom-power {
+    color: #f38ba8;
+    padding: 0 14px 0 8px;
+}

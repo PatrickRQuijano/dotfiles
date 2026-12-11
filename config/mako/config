@@ -1,0 +1,16 @@
+# Notifications. Click one to dismiss it.
+font=JetBrainsMono Nerd Font 11
+background-color=#1e1e2ef2
+text-color=#cdd6f4
+border-color=#89b4fa
+border-size=2
+border-radius=10
+padding=12
+margin=10
+width=360
+default-timeout=6000
+anchor=top-right
+
+[urgency=high]
+border-color=#f38ba8
+default-timeout=0

@@ -1,0 +1,4 @@
+*.bak
+*.old.*
+*.backup-*
+.DS_Store
