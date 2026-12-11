@@ -1,0 +1,50 @@
+/* Highland theme for Firefox's built-in pages: new tab, home, settings, add-ons.
+   It doesn't change ordinary websites. */
+
+/* No white flash while a page loads */
+@-moz-document url("about:blank") {
+  html { background-color: #14201b !important; }
+}
+
+/* New tab and home page */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  :root {
+    --newtab-background-color:           #14201b !important;
+    --newtab-background-color-secondary: #1c2b24 !important;
+    --newtab-text-primary-color:         #e8f1ec !important;
+    --newtab-text-secondary-color:       #9fb3a8 !important;
+    --newtab-element-hover-color:        #263a30 !important;
+    --newtab-element-active-color:       #2c4237 !important;
+    --newtab-border-color:               #2c4237 !important;
+    --newtab-primary-action-background:  #a8d672 !important;
+    --newtab-primary-element-text-color: #14201b !important;
+  }
+  body { background-color: #14201b !important; }
+}
+
+/* Settings, add-ons and other about: pages */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:addons"),
+               url-prefix("about:config"), url-prefix("about:downloads"),
+               url-prefix("about:profiles"), url-prefix("about:support") {
+  :root {
+    --in-content-page-background:   #14201b !important;
+    --in-content-page-color:        #e8f1ec !important;
+    --in-content-text-color:        #e8f1ec !important;
+    --in-content-deemphasized-text: #9fb3a8 !important;
+    --in-content-box-background:    #1c2b24 !important;
+    --in-content-box-border-color:  #2c4237 !important;
+    --in-content-border-color:      #2c4237 !important;
+    --in-content-item-hover:        #263a30 !important;
+    --in-content-item-selected:     #2c4237 !important;
+    --in-content-item-selected-text: #e8f1ec !important;
+    --in-content-accent-color:      #a8d672 !important;
+    --in-content-primary-button-background:       #a8d672 !important;
+    --in-content-primary-button-background-hover: #bde28f !important;
+    --in-content-primary-button-text-color:       #14201b !important;
+    --in-content-focus-outline-color: #8fc8e8 !important;
+    --color-accent-primary:         #a8d672 !important;
+    --link-color:                   #8fc8e8 !important;
+    --background-color-canvas:      #14201b !important;
+    --text-color:                   #e8f1ec !important;
+  }
+}

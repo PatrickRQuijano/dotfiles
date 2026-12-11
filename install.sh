@@ -22,3 +22,5 @@ done
 
 echo
 echo "Login screen theme (needs sudo): ./sddm/install.sh"
+echo "Firefox theme: ./firefox/install.sh"
+echo "Vesktop (Discord) theme: ./vesktop/install.sh"

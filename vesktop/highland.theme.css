@@ -1,0 +1,230 @@
+/**
+ * @name Highland
+ * @description Dark green Highland palette, matching the desktop wallpaper.
+ * @author dotfiles
+ * @version 1.1.0
+ */
+
+/* Discord renamed many colour variables in its 2025 redesign, so both the old and
+   new names are set here. Names Discord doesn't use are simply ignored. */
+
+.theme-dark, .theme-darker, .theme-midnight, .visual-refresh {
+  --hl-bg-deep:   #0e1713;
+  --hl-bg:        #14201b;
+  --hl-bg-raised: #1c2b24;
+  --hl-bg-hover:  #263a30;
+  --hl-border:    #2c4237;
+  --hl-text:      #e8f1ec;
+  --hl-muted:     #9fb3a8;
+  --hl-faint:     #6f857a;
+  --hl-sky:       #8fc8e8;
+  --hl-meadow:    #a8d672;
+  --hl-meadow-dk: #5f8f3a;
+  --hl-lavender:  #b4a7e5;
+  --hl-gold:      #e8bb66;
+  --hl-rose:      #ec8a8a;
+
+  /* Backgrounds: chat area, channel list, server list, pop-ups */
+  --background-primary:        var(--hl-bg);
+  --background-secondary:      var(--hl-bg-deep);
+  --background-secondary-alt:  var(--hl-bg-raised);
+  --background-tertiary:       var(--hl-bg-deep);
+  --background-floating:       var(--hl-bg-raised);
+  --background-nested-floating: var(--hl-bg-raised);
+  --background-base-lowest:    var(--hl-bg-deep);
+  --background-base-lower:     var(--hl-bg-deep);
+  --background-base-low:       var(--hl-bg);
+  --background-surface-high:   var(--hl-bg-raised);
+  --background-surface-higher: var(--hl-bg-raised);
+  --background-surface-highest: var(--hl-bg-hover);
+  --bg-base-primary:           var(--hl-bg);
+  --bg-base-secondary:         var(--hl-bg-deep);
+  --bg-base-tertiary:          var(--hl-bg-deep);
+  --bg-surface-overlay:        var(--hl-bg-raised);
+  --bg-surface-raised:         var(--hl-bg-raised);
+  --app-frame-background:      var(--hl-bg-deep);
+  --chat-background-default:   var(--hl-bg);
+  --modal-background:          var(--hl-bg);
+  --modal-footer-background:   var(--hl-bg-deep);
+  --home-background:           var(--hl-bg);
+  --channeltextarea-background: var(--hl-bg-raised);
+  --input-background:          var(--hl-bg-raised);
+  --input-background-default:  var(--hl-bg-raised);
+
+  /* Hover and selected rows */
+  --background-modifier-hover:    rgba(168, 214, 114, 0.06);
+  --background-modifier-active:   rgba(168, 214, 114, 0.10);
+  --background-modifier-selected: rgba(168, 214, 114, 0.14);
+  --background-mod-subtle:        rgba(168, 214, 114, 0.06);
+  --background-mod-normal:        rgba(168, 214, 114, 0.10);
+  --background-mod-strong:        rgba(168, 214, 114, 0.14);
+  --background-message-hover:     rgba(232, 241, 236, 0.03);
+  --background-mentioned:         rgba(232, 187, 102, 0.10);
+  --background-mentioned-hover:   rgba(232, 187, 102, 0.14);
+  --info-warning-foreground:      var(--hl-gold);
+
+  /* Borders */
+  --border-subtle:  var(--hl-border);
+  --border-normal:  var(--hl-border);
+  --border-strong:  var(--hl-bg-hover);
+  --border-faint:   var(--hl-border);
+  --background-modifier-accent: var(--hl-border);
+
+  /* Text */
+  --text-normal:     var(--hl-text);
+  --text-default:    var(--hl-text);
+  --text-strong:     var(--hl-text);
+  --text-muted:      var(--hl-muted);
+  --text-subtle:     var(--hl-muted);
+  --text-secondary:  var(--hl-muted);
+  --text-tertiary:   var(--hl-faint);
+  --header-primary:  var(--hl-text);
+  --header-secondary: var(--hl-muted);
+  --channels-default: var(--hl-muted);
+  --interactive-normal: var(--hl-muted);
+  --interactive-hover:  var(--hl-text);
+  --interactive-active: var(--hl-text);
+  --interactive-muted:  var(--hl-faint);
+  --text-link:       var(--hl-sky);
+  --text-brand:      var(--hl-meadow);
+
+  /* Accent ("blurple" buttons, toggles, unread pills). A deeper meadow green,
+     so the white text Discord puts on these buttons stays readable. */
+  --brand-500: var(--hl-meadow-dk);
+  --brand-560: #527d33;
+  --brand-600: #47702c;
+  --brand-experiment:     var(--hl-meadow-dk);
+  --brand-experiment-560: #527d33;
+  --brand-experiment-600: #47702c;
+  --control-brand-foreground:     var(--hl-meadow);
+  --control-brand-foreground-new: var(--hl-meadow);
+
+  /* Status colours */
+  --status-positive: var(--hl-meadow);
+  --status-warning:  var(--hl-gold);
+  --status-danger:   var(--hl-rose);
+  --text-positive:   var(--hl-meadow);
+  --text-warning:    var(--hl-gold);
+  --text-danger:     var(--hl-rose);
+
+  /* Scrollbars */
+  --scrollbar-auto-thumb:  var(--hl-border);
+  --scrollbar-auto-track:  transparent;
+  --scrollbar-thin-thumb:  var(--hl-border);
+  --scrollbar-thin-track:  transparent;
+
+  /* Filled buttons (2025 names): bright meadow with dark text */
+  --button-filled-brand-background:        var(--hl-meadow);
+  --button-filled-brand-background-hover:  #bde28f;
+  --button-filled-brand-background-active: #93c25c;
+  --button-filled-brand-text:              var(--hl-bg);
+  --button-filled-brand-text-hover:        var(--hl-bg);
+  --bg-brand:         var(--hl-meadow-dk);
+  --background-brand: var(--hl-meadow-dk);
+
+  /* @mentions and #channel links inside messages */
+  --mention-foreground: var(--hl-lavender);
+  --mention-background: rgba(180, 167, 229, 0.18);
+
+  /* Code blocks */
+  --background-code: var(--hl-bg-deep);
+  --background-code-addition: rgba(168, 214, 114, 0.12);
+  --background-code-deletion: rgba(236, 138, 138, 0.12);
+}
+
+/* Highlighted text */
+::selection {
+  background: var(--hl-lavender);
+  color: var(--hl-bg);
+}
+
+/* ── Details ───────────────────────────────────────────────────────────────
+   Discord's class names end in random letters that change between versions,
+   so these match the start of the name: [class*="name"]. */
+
+/* Discord home button (top left): meadow green instead of blurple */
+[data-list-item-id="guildsnav___home"] [class*="childWrapper"] {
+  background-color: var(--hl-bg-raised) !important;
+  color: var(--hl-meadow) !important;
+  transition: background-color .2s, color .2s;
+}
+[data-list-item-id="guildsnav___home"]:hover [class*="childWrapper"],
+[data-list-item-id="guildsnav___home"][aria-selected="true"] [class*="childWrapper"],
+[class*="selected"] > [data-list-item-id="guildsnav___home"] [class*="childWrapper"] {
+  background-color: var(--hl-meadow) !important;
+  color: var(--hl-bg) !important;
+}
+
+/* Unread counts: rose with dark text instead of hard red */
+[class*="numberBadge"], [class*="iconBadge"] {
+  background-color: var(--hl-rose) !important;
+  color: var(--hl-bg) !important;
+  font-weight: 700 !important;
+}
+
+/* The little bar beside a server with unread messages / the one you're in */
+[class*="pill"] [class*="item"] {
+  background-color: var(--hl-meadow) !important;
+}
+
+/* Online / idle / do-not-disturb / offline / streaming dots */
+rect[fill="#23a55a"], rect[fill="#43a25a"] { fill: var(--hl-meadow) !important; }
+rect[fill="#f0b232"], rect[fill="#ca9654"] { fill: var(--hl-gold) !important; }
+rect[fill="#f23f43"], rect[fill="#d83a42"] { fill: var(--hl-rose) !important; }
+rect[fill="#80848e"], rect[fill="#82838b"] { fill: var(--hl-faint) !important; }
+rect[fill="#593695"]                       { fill: var(--hl-lavender) !important; }
+
+/* Older-style blurple buttons (not the mic / headphones / settings buttons at the bottom) */
+[class*="colorBrand"]:not([class*="lookLink"]):not([class*="lookOutlined"]):not([class*="panels"] *) {
+  background-color: var(--hl-meadow) !important;
+  color: var(--hl-bg) !important;
+}
+[class*="colorBrand"]:not([class*="lookLink"]):not([class*="lookOutlined"]):not([class*="panels"] *):hover {
+  background-color: #bde28f !important;
+}
+
+/* Message box: a soft border that turns sky blue while you type */
+[class*="channelTextArea"] [class*="scrollableContainer"] {
+  border: 1px solid var(--hl-border) !important;
+  border-radius: 12px !important;
+  transition: border-color .2s;
+}
+[class*="channelTextArea"] [class*="scrollableContainer"]:focus-within {
+  border-color: var(--hl-sky) !important;
+}
+
+/* Messages that mention you: gold bar on the left */
+[class*="mentioned"]::before {
+  background-color: var(--hl-gold) !important;
+}
+
+/* Channel / DM you're in: a meadow accent on the left */
+[class*="modeSelected"] [class*="link"],
+[class*="channel"][class*="selected"] [class*="interactive"] {
+  box-shadow: inset 3px 0 0 var(--hl-meadow) !important;
+}
+
+/* Friends page tabs ("Online", "All", ...) */
+[class*="tabBar"] [class*="item"][class*="selected"],
+[class*="tabBar"] [class*="item"][aria-selected="true"] {
+  background-color: rgba(168, 214, 114, 0.16) !important;
+  color: var(--hl-meadow) !important;
+}
+
+/* Rounder pop-ups and menus with a thin border */
+[class*="menu_"], [class*="tooltip_"] {
+  border: 1px solid var(--hl-border) !important;
+}
+[class*="menu_"] { border-radius: 10px !important; }
+
+/* Right-click menu: meadow highlight instead of blurple */
+[class*="menu_"] [class*="focused"] {
+  background-color: var(--hl-meadow-dk) !important;
+  color: var(--hl-text) !important;
+}
+
+/* Thin, rounded scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--hl-border); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--hl-bg-hover); }
+::-webkit-scrollbar-track { background: transparent; }

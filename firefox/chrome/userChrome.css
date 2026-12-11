@@ -1,0 +1,85 @@
+/* Highland theme for Firefox's own interface: tabs, toolbar, URL bar, menus.
+   Colours come from the wallpaper (see ~/.claude/CLAUDE.md). */
+
+:root, :root[lwtheme] {
+  --hl-bg:        #14201b;
+  --hl-bg-deep:   #0e1713;  /* tab strip, behind everything */
+  --hl-bg-raised: #1c2b24;  /* URL bar, popups */
+  --hl-bg-hover:  #263a30;
+  --hl-border:    #2c4237;
+  --hl-text:      #e8f1ec;
+  --hl-muted:     #9fb3a8;
+  --hl-sky:       #8fc8e8;
+  --hl-meadow:    #a8d672;
+  --hl-lavender:  #b4a7e5;
+  --hl-gold:      #e8bb66;
+  --hl-rose:      #ec8a8a;
+
+  /* Window frame and tab strip */
+  --lwt-accent-color:          var(--hl-bg-deep) !important;
+  --lwt-accent-color-inactive: var(--hl-bg-deep) !important;
+  --lwt-text-color:            var(--hl-text) !important;
+  --lwt-tab-text:              var(--hl-text) !important;
+
+  /* Tabs */
+  --tab-selected-bgcolor:       var(--hl-bg) !important;
+  --tab-selected-textcolor:     var(--hl-text) !important;
+  --tab-hover-background-color: var(--hl-bg-hover) !important;
+  --tab-loading-fill:           var(--hl-meadow) !important;
+  --tab-border-radius:          8px !important;
+
+  /* Toolbar and its buttons */
+  --toolbar-bgcolor:                 var(--hl-bg) !important;
+  --toolbar-color:                   var(--hl-text) !important;
+  --toolbarbutton-hover-background:  var(--hl-bg-hover) !important;
+  --toolbarbutton-active-background: var(--hl-border) !important;
+  --toolbarbutton-icon-fill-attention: var(--hl-gold) !important;
+  --toolbarbutton-border-radius:     8px !important;
+  --chrome-content-separator-color:  var(--hl-border) !important;
+  --focus-outline-color:             var(--hl-sky) !important;
+
+  /* URL bar and search box */
+  --toolbar-field-background-color:       var(--hl-bg-raised) !important;
+  --toolbar-field-color:                  var(--hl-text) !important;
+  --toolbar-field-border-color:           transparent !important;
+  --toolbar-field-focus-background-color: var(--hl-bg-raised) !important;
+  --toolbar-field-focus-color:            var(--hl-text) !important;
+  --toolbar-field-focus-border-color:     var(--hl-sky) !important;
+  --urlbarView-highlight-background:      var(--hl-bg-hover) !important;
+  --urlbarView-highlight-color:           var(--hl-text) !important;
+  --urlbarView-separator-color:           var(--hl-border) !important;
+
+  /* Drop-down panels (menu, downloads, extensions) */
+  --arrowpanel-background:   var(--hl-bg-raised) !important;
+  --arrowpanel-color:        var(--hl-text) !important;
+  --arrowpanel-border-color: var(--hl-border) !important;
+  --panel-separator-color:   var(--hl-border) !important;
+
+  /* Right-click menus */
+  --menu-background-color:            var(--hl-bg-raised) !important;
+  --menu-color:                       var(--hl-text) !important;
+  --menu-border-color:                var(--hl-border) !important;
+  --menuitem-hover-background-color:  var(--hl-bg-hover) !important;
+
+  /* Sidebar (bookmarks, history, vertical tabs) */
+  --sidebar-background-color: var(--hl-bg) !important;
+  --sidebar-text-color:       var(--hl-text) !important;
+  --sidebar-border-color:     var(--hl-border) !important;
+}
+
+/* A meadow-green line under the tab you're on */
+.tab-background:is([selected], [multiselected]) {
+  box-shadow: inset 0 -2px 0 var(--hl-meadow) !important;
+}
+
+/* A dot in the sky colour for tabs that changed in the background */
+.tabbrowser-tab[attention] .tab-background,
+.tabbrowser-tab[titlechanged] .tab-background {
+  box-shadow: inset 0 -2px 0 var(--hl-sky) !important;
+}
+
+/* Text you highlight in the interface */
+::selection {
+  background-color: var(--hl-lavender) !important;
+  color: var(--hl-bg) !important;
+}
