@@ -20,6 +20,23 @@ for src in "$DIR"/config/*; do
   echo "🔗 linked $name"
 done
 
+# Claude Code: hooks, status line and settings (only these; ~/.claude also holds
+# your login and conversation history, which stay out of this repo).
+mkdir -p "$HOME/.claude"
+for name in hooks statusline.py settings.json; do
+  src="$DIR/claude/$name"
+  dest="$HOME/.claude/$name"
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then
+    echo "✓ claude/$name already linked"; continue
+  fi
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    mv "$dest" "$dest.backup-$STAMP"
+    echo "↪ backed up existing ~/.claude/$name → $name.backup-$STAMP"
+  fi
+  ln -s "$src" "$dest"
+  echo "🔗 linked claude/$name"
+done
+
 echo
 echo "Login screen theme (needs sudo): ./sddm/install.sh"
 echo "Firefox theme: ./firefox/install.sh"
