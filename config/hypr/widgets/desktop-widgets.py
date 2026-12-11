@@ -39,7 +39,7 @@ HOME = os.path.expanduser("~")
 CACHE = os.path.join(HOME, ".cache", "desktop-widgets")
 UPDATE_CACHE = os.path.join(HOME, ".cache", "update-check")
 UPDATE_SCRIPT = os.path.join(HOME, ".config", "hypr", "scripts", "update-check.sh")
-APPS_LIST_HEIGHT = 380
+APPS_LIST_HEIGHT = 280
 # Launcher entries that are developer tools pulled in by other software, not apps you use.
 # Edit freely: matched against the app's name.
 HIDDEN_APPS = r"^(Qt |OpenJDK|Hardware Locality|xgps|CMake|Crashed Processes|Advanced Network Conf)"
@@ -759,24 +759,25 @@ class Widgets(Gtk.Window):
 
 
 class AppsWindow(Gtk.Window):
-    """APPS card, top-left: package counts, update status, and every launcher app with its version."""
+    """APPS card, top, just left of the SYSTEM/CLAUDE stack: package counts, update status,
+    and every launcher app with its version."""
 
-    def __init__(self, app):
+    def __init__(self, app, right_offset=434):
         super().__init__(application=app)
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_namespace(self, "desktop-widgets-apps")
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.BOTTOM)  # under windows
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
-        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 70)
-        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, 40)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, right_offset)
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
         visual = self.get_screen().get_rgba_visual()
         if visual:
             self.set_visual(visual)
         self.set_app_paintable(True)
 
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         card.get_style_context().add_class("card")
         card.set_size_request(330, -1)
 
@@ -815,21 +816,27 @@ class AppsWindow(Gtk.Window):
         for lbl in (self.status, self.last):  # wrap instead of widening the card
             lbl.set_line_wrap(True)
             lbl.set_max_width_chars(44)
-        status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        status_box.pack_start(self.status, False, False, 0)
+        # Status line with the "show apps" toggle on the right; the grey details line under it.
+        status_row = Gtk.Box(spacing=8)
+        status_row.pack_start(self.status, True, True, 0)
+        self.toggle_btn = Gtk.Button(label="Apps ▸")
+        self.toggle_btn.get_style_context().add_class("profile")
+        self.toggle_btn.connect("clicked", self.toggle_list)
+        status_row.pack_end(self.toggle_btn, False, False, 0)
+        status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        status_box.set_margin_top(8)
+        status_box.pack_start(status_row, False, False, 0)
         status_box.pack_start(self.last, False, False, 0)
         card.pack_start(status_box, False, False, 0)
 
+        # The app list starts folded away so the card stays small.
         self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_size_request(-1, APPS_LIST_HEIGHT)
-        scroller.add(self.list)
-        card.pack_start(scroller, False, False, 0)
-
-        self.footer = Gtk.Label(xalign=0)
-        self.footer.get_style_context().add_class("dim")
-        card.pack_start(self.footer, False, False, 0)
+        self.scroller = Gtk.ScrolledWindow()
+        self.scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.scroller.set_size_request(-1, APPS_LIST_HEIGHT)
+        self.scroller.add(self.list)
+        self.scroller.set_no_show_all(True)
+        card.pack_start(self.scroller, False, False, 0)
         self.add(card)
 
         self.stamp = None
@@ -885,19 +892,38 @@ class AppsWindow(Gtk.Window):
             ctx.add_class("ok")
         parts = [f"checked {when(p.checked)}"] if p.checked else []
         if p.last_full:
-            parts.append(f"updated {when(p.last_full)}")
-        if p.last_change and (not p.last_full or p.last_change - p.last_full > 60):
-            parts.append(f"changed {when(p.last_change)}")
+            parts.append(f"updated {when(p.last_full).split(' ')[0]}")
         line = " · ".join(parts)
         self.last.set_text(line[:1].upper() + line[1:])
+        tip = []
+        if p.last_full:
+            tip.append(f"Last full system update: {when(p.last_full)}")
+        if p.last_change:
+            tip.append(f"Last package change: {when(p.last_change)}")
+        self.last.set_tooltip_text("\n".join(tip) or None)
 
         for child in self.list.get_children():
             child.destroy()
         for a in p.apps:
             self.list.pack_start(self.app_row(a, p), False, False, 0)
-        self.footer.set_text(f"{len(p.apps)} apps" +
-                             (f" · {p.hidden} developer tools hidden" if p.hidden else ""))
+        self.n_apps = len(p.apps)
+        self.toggle_btn.set_tooltip_text(f"{len(p.apps)} apps" +
+                                         (f" ({p.hidden} developer tools hidden)" if p.hidden else ""))
+        self.update_toggle()
         self.list.show_all()
+
+    def update_toggle(self):
+        n = getattr(self, "n_apps", 0)
+        self.toggle_btn.set_label(f"{n} apps ▾" if self.scroller.get_visible() else f"{n} apps ▸")
+
+    def toggle_list(self, *_):
+        if self.scroller.get_visible():
+            self.scroller.hide()
+            self.resize(1, 1)  # shrink the window back down
+        else:
+            self.scroller.show()  # (show_all() is ignored on a no-show-all widget)
+            self.list.show_all()
+        self.update_toggle()
 
     def app_row(self, a, p):
         pkg, info = a["pkg"], a["info"]
@@ -980,6 +1006,11 @@ class App(Gtk.Application):
             self.win.show_all()
             self.apps_win = AppsWindow(self)
             self.apps_win.show_all()
+            # Sit beside the right-hand stack: its margin (40) + its real width + a 14 px gap.
+            self.win.connect("size-allocate", self.place_apps)
+
+    def place_apps(self, win, alloc):
+        GtkLayerShell.set_margin(self.apps_win, GtkLayerShell.Edge.RIGHT, 40 + alloc.width + 14)
 
 
 if __name__ == "__main__":
