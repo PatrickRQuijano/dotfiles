@@ -22,3 +22,10 @@ border-color=#e8bb66
 on-button-right=invoke-action deny
 width=420
 height=300
+
+# Update summary at login (from ~/.config/hypr/scripts/update-check.sh)
+# left-click = install (opens a terminal running yay), right-click = dismiss
+[category=system.updates]
+border-color=#a8d672
+width=440
+height=360

@@ -21,6 +21,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 import subprocess
 import time
 
@@ -36,6 +37,12 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango  # noq
 
 HOME = os.path.expanduser("~")
 CACHE = os.path.join(HOME, ".cache", "desktop-widgets")
+UPDATE_CACHE = os.path.join(HOME, ".cache", "update-check")
+UPDATE_SCRIPT = os.path.join(HOME, ".config", "hypr", "scripts", "update-check.sh")
+APPS_LIST_HEIGHT = 380
+# Launcher entries that are developer tools pulled in by other software, not apps you use.
+# Edit freely: matched against the app's name.
+HIDDEN_APPS = r"^(Qt |OpenJDK|Hardware Locality|xgps|CMake|Crashed Processes|Advanced Network Conf)"
 CLAUDE_USAGE = os.path.join(HOME, ".cache", "claude-usage")
 CLAUDE_LOGS = os.path.join(HOME, ".claude", "projects")
 AGENTS_PY = os.path.join(HOME, ".claude", "hooks", "agents.py")
@@ -89,6 +96,23 @@ button.agent {{
 button.agent:hover {{ background: rgba(232, 241, 236, 0.12); }}
 .agentname {{ color: {TEXT}; font-size: 11px; }}
 .agentnow {{ color: #7d968b; font-size: 9px; }}
+.bignum {{ color: {TEXT}; font-size: 17px; font-weight: bold; }}
+.ok {{ color: #a8d672; font-size: 11px; }}
+.pending {{ color: #e8bb66; font-size: 11px; font-weight: bold; }}
+button.approw {{
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    padding: 4px 6px;
+}}
+button.approw:hover {{ background: rgba(232, 241, 236, 0.08); }}
+.tag {{ font-size: 9px; font-weight: bold; border-radius: 6px; padding: 1px 6px; }}
+.tag-aur {{ color: #e8bb66; background: rgba(232, 187, 102, 0.14); }}
+.tag-local {{ color: #b4a7e5; background: rgba(180, 167, 229, 0.14); }}
+.tag-up {{ color: #a8d672; background: rgba(168, 214, 114, 0.16); }}
+scrollbar {{ background: transparent; border: none; }}
+scrollbar slider {{ background: rgba(232, 241, 236, 0.18); border-radius: 4px; min-width: 4px; border: none; }}
+undershoot, overshoot {{ background: none; }}
 * {{ font-family: "JetBrainsMono Nerd Font", sans-serif; }}
 """
 
@@ -335,6 +359,112 @@ def limit_window(limits, key):
     if reset and reset < time.time():
         return 0.0, None  # window has reset since Claude last reported
     return float(pct), reset
+
+
+# ---------- installed apps ----------
+
+def run_c(*cmd):
+    """Run a command with plain English output (easy to parse); stdout or ''."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20,
+                              env={**os.environ, "LC_ALL": "C"}).stdout
+    except Exception:
+        return ""
+
+
+def pkg_details(names):
+    """{package: {Version, Description, Installed Size, Install Date}} from one pacman call."""
+    out, cur = {}, {}
+    for line in run_c("pacman", "-Qi", *names).splitlines() + [""]:
+        if not line.strip():
+            if cur.get("Name"):
+                out[cur["Name"]] = cur
+            cur = {}
+        elif " : " in line and not line.startswith(" "):
+            k, v = line.split(" : ", 1)
+            cur[k.strip()] = v.strip()
+    return out
+
+
+def last_pacman_change():
+    """(epoch of the last install/upgrade/removal, epoch of the last full system upgrade)."""
+    change = full = None
+    try:
+        with open("/var/log/pacman.log", "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 300_000))
+            lines = f.read().decode(errors="replace").splitlines()
+    except OSError:
+        return None, None
+    for line in reversed(lines):
+        if not line.startswith("["):
+            continue
+        if change is None and "[ALPM] " in line and any(w in line for w in ("upgraded", "installed", "removed")):
+            change = line
+        if full is None and "starting full system upgrade" in line:
+            full = line
+        if change and full:
+            break
+
+    def ts(line):
+        try:
+            return datetime.datetime.fromisoformat(line[1:line.index("]")]).timestamp()
+        except (ValueError, TypeError):
+            return None
+    return (ts(change) if change else None), (ts(full) if full else None)
+
+
+def when(t):
+    """'today 11:34' / 'yesterday 22:44' / 'Dec 3'."""
+    d = datetime.datetime.fromtimestamp(t)
+    days = (datetime.date.today() - d.date()).days
+    clock = d.strftime("%-I:%M %p")
+    return f"today {clock}" if days == 0 else f"yesterday {clock}" if days == 1 else d.strftime("%b %-d")
+
+
+class Packages:
+    """Everything the APPS card shows, gathered in a handful of quick commands."""
+
+    def __init__(self):
+        installed = dict(l.split(" ", 1) for l in run_c("pacman", "-Q").splitlines() if " " in l)
+        self.total = len(installed)
+        self.explicit = len(run_c("pacman", "-Qqe").split())
+        self.aur = set(run_c("pacman", "-Qqm").split())
+
+        # Pending updates from the login check, minus any already installed since.
+        self.pending = {}
+        for line in (read(os.path.join(UPDATE_CACHE, "pending")) or "").splitlines():
+            p = line.split()
+            if len(p) >= 4 and installed.get(p[0]) == p[1]:
+                self.pending[p[0]] = p[3]
+        checked = read(os.path.join(UPDATE_CACHE, "checked"))
+        self.checked = int(checked) if checked.isdigit() else None
+        self.last_change, self.last_full = last_pacman_change()
+
+        # Launcher apps -> the package that installed each one.
+        from gi.repository import Gio
+        apps = [a for a in Gio.AppInfo.get_all() if a.should_show()]
+        files = [a.get_filename() for a in apps if a.get_filename()]
+        owner = {}
+        for line in run_c("pacman", "-Qo", *files).splitlines():
+            if " is owned by " in line:
+                path, rest = line.split(" is owned by ", 1)
+                owner[path] = rest.split()[0]
+        info = pkg_details(sorted(set(owner.values())))
+
+        self.apps, self.hidden = [], 0
+        seen = set()
+        for a in sorted(apps, key=lambda a: a.get_name().lower()):
+            name = a.get_name()
+            if re.search(HIDDEN_APPS, name):
+                self.hidden += 1
+                continue
+            if name in seen:
+                continue
+            seen.add(name)
+            pkg = owner.get(a.get_filename())
+            self.apps.append({"app": a, "name": name, "pkg": pkg,
+                              "info": info.get(pkg, {}) if pkg else {}})
 
 
 # ---------- window ----------
@@ -628,6 +758,217 @@ class Widgets(Gtk.Window):
         self.update_profile()
 
 
+class AppsWindow(Gtk.Window):
+    """APPS card, top-left: package counts, update status, and every launcher app with its version."""
+
+    def __init__(self, app):
+        super().__init__(application=app)
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_namespace(self, "desktop-widgets-apps")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.BOTTOM)  # under windows
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 70)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, 40)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
+        visual = self.get_screen().get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        self.set_app_paintable(True)
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        card.get_style_context().add_class("card")
+        card.set_size_request(330, -1)
+
+        head = Gtk.Box(spacing=8)
+        title = Gtk.Label(label="APPS", xalign=0)
+        title.get_style_context().add_class("title")
+        head.pack_start(title, True, True, 0)
+        self.check_btn = Gtk.Button(label="Check updates")
+        self.check_btn.get_style_context().add_class("profile")
+        self.check_btn.set_tooltip_text("Look for updates now (doesn't install anything)")
+        self.check_btn.connect("clicked", self.check_now)
+        head.pack_end(self.check_btn, False, False, 0)
+        card.pack_start(head, False, False, 0)
+
+        stats = Gtk.Box(spacing=0, homogeneous=True)
+        self.stat = {}
+        for key, label, tip in (("total", "packages", "Everything installed, including libraries"),
+                                ("explicit", "installed by you", "Packages you chose to install"),
+                                ("aur", "from AUR", "Community-built packages (updated with yay)")):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            num = Gtk.Label(label="–", xalign=0)
+            num.get_style_context().add_class("bignum")
+            sub = Gtk.Label(label=label, xalign=0)
+            sub.get_style_context().add_class("statsub")
+            box.pack_start(num, False, False, 0)
+            box.pack_start(sub, False, False, 0)
+            box.set_tooltip_text(tip)
+            stats.pack_start(box, True, True, 0)
+            self.stat[key] = num
+        card.pack_start(stats, False, False, 0)
+
+        self.status = Gtk.Label(xalign=0)
+        self.status.set_line_wrap(True)
+        self.last = Gtk.Label(xalign=0)
+        self.last.get_style_context().add_class("dim")
+        for lbl in (self.status, self.last):  # wrap instead of widening the card
+            lbl.set_line_wrap(True)
+            lbl.set_max_width_chars(44)
+        status_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        status_box.pack_start(self.status, False, False, 0)
+        status_box.pack_start(self.last, False, False, 0)
+        card.pack_start(status_box, False, False, 0)
+
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_size_request(-1, APPS_LIST_HEIGHT)
+        scroller.add(self.list)
+        card.pack_start(scroller, False, False, 0)
+
+        self.footer = Gtk.Label(xalign=0)
+        self.footer.get_style_context().add_class("dim")
+        card.pack_start(self.footer, False, False, 0)
+        self.add(card)
+
+        self.stamp = None
+        self.checking_since = None
+        self.refresh()
+        GLib.timeout_add_seconds(5, self.refresh)
+
+    @staticmethod
+    def _mtime(path):
+        try:
+            return os.stat(path).st_mtime
+        except OSError:
+            return 0
+
+    def refresh(self):
+        """Rebuild only when something changed: packages installed/removed, apps added, new check."""
+        stamp = (self._mtime("/var/lib/pacman/local"),
+                 self._mtime(os.path.join(HOME, ".local", "share", "applications")),
+                 self._mtime(os.path.join(UPDATE_CACHE, "checked")),
+                 datetime.date.today())
+        if self.checking_since and (stamp[2] > self.checking_since or time.time() - self.checking_since > 150):
+            self.checking_since = None
+            self.check_btn.set_label("Check updates")
+            self.check_btn.set_sensitive(True)
+        if stamp != self.stamp:
+            self.stamp = stamp
+            try:
+                self.rebuild(Packages())
+            except Exception as e:
+                self.status.set_text(f"Couldn't read packages: {e}")
+        return True
+
+    def rebuild(self, p):
+        self.stat["total"].set_text(f"{p.total:,}")
+        self.stat["explicit"].set_text(str(p.explicit))
+        self.stat["aur"].set_text(str(len(p.aur)))
+
+        ctx = self.status.get_style_context()
+        for c in ("ok", "pending"):
+            ctx.remove_class(c)
+        if p.pending:
+            n = len(p.pending)
+            self.status.set_text(f"↑ {n} update{'s' if n > 1 else ''} waiting")
+            ctx.add_class("pending")
+            self.status.set_tooltip_text("\n".join(f"{k} → {v}" for k, v in sorted(p.pending.items()))
+                                         + "\n\nInstall with: yay")
+        elif p.checked:
+            self.status.set_text("✓ Up to date")
+            ctx.add_class("ok")
+            self.status.set_tooltip_text(None)
+        else:
+            self.status.set_text("Not checked yet: click “Check updates”")
+            ctx.add_class("ok")
+        parts = [f"checked {when(p.checked)}"] if p.checked else []
+        if p.last_full:
+            parts.append(f"updated {when(p.last_full)}")
+        if p.last_change and (not p.last_full or p.last_change - p.last_full > 60):
+            parts.append(f"changed {when(p.last_change)}")
+        line = " · ".join(parts)
+        self.last.set_text(line[:1].upper() + line[1:])
+
+        for child in self.list.get_children():
+            child.destroy()
+        for a in p.apps:
+            self.list.pack_start(self.app_row(a, p), False, False, 0)
+        self.footer.set_text(f"{len(p.apps)} apps" +
+                             (f" · {p.hidden} developer tools hidden" if p.hidden else ""))
+        self.list.show_all()
+
+    def app_row(self, a, p):
+        pkg, info = a["pkg"], a["info"]
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("approw")
+        row = Gtk.Box(spacing=9)
+
+        icon = a["app"].get_icon()
+        img = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.LARGE_TOOLBAR) if icon else \
+            Gtk.Image.new_from_icon_name("application-x-executable", Gtk.IconSize.LARGE_TOOLBAR)
+        img.set_pixel_size(22)
+        row.pack_start(img, False, False, 0)
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        name = Gtk.Label(label=a["name"], xalign=0)
+        name.set_ellipsize(Pango.EllipsizeMode.END)
+        name.get_style_context().add_class("agentname")
+        version = info.get("Version", "")
+        sub = Gtk.Label(label=f"{pkg} · {version}" if pkg else "installed outside pacman", xalign=0)
+        sub.set_ellipsize(Pango.EllipsizeMode.END)
+        sub.get_style_context().add_class("agentnow")
+        text.pack_start(name, False, False, 0)
+        text.pack_start(sub, False, False, 0)
+        row.pack_start(text, True, True, 0)
+
+        def tag(label, cls):
+            t = Gtk.Label(label=label)
+            t.get_style_context().add_class("tag")
+            t.get_style_context().add_class(cls)
+            t.set_valign(Gtk.Align.CENTER)
+            row.pack_end(t, False, False, 0)
+        if pkg in p.pending:
+            tag(f"↑ {p.pending[pkg]}", "tag-up")
+        if pkg in p.aur:
+            tag("AUR", "tag-aur")
+        if not pkg:
+            tag("local", "tag-local")
+
+        tip = [a["name"]]
+        desc = info.get("Description") or a["app"].get_description()
+        if desc:
+            tip.append(desc)
+        if pkg:
+            tip.append(f"\nPackage: {pkg} {version}")
+            if info.get("Installed Size"):
+                tip.append(f"Size: {info['Installed Size'].replace('MiB', 'MB').replace('KiB', 'KB').replace('GiB', 'GB')}")
+            if info.get("Install Date"):
+                tip.append(f"Installed/updated: {info['Install Date']}")
+        if pkg in p.pending:
+            tip.append(f"Update available: {p.pending[pkg]}")
+        tip.append("\nClick to open")
+        btn.set_tooltip_text("\n".join(tip))
+        btn.connect("clicked", lambda _b, app=a["app"]: self.launch(app))
+        btn.add(row)
+        return btn
+
+    @staticmethod
+    def launch(app):
+        try:
+            app.launch([], None)
+        except Exception:
+            pass
+
+    def check_now(self, *_):
+        self.checking_since = time.time()
+        self.check_btn.set_label("Checking…")
+        self.check_btn.set_sensitive(False)
+        subprocess.Popen([UPDATE_SCRIPT], env={**os.environ, "UPDATE_CHECK_NOW": "1"},
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="local.patrick.desktopwidgets")
@@ -637,6 +978,8 @@ class App(Gtk.Application):
         if not self.win:  # second launches just re-use the running copy
             self.win = Widgets(self)
             self.win.show_all()
+            self.apps_win = AppsWindow(self)
+            self.apps_win.show_all()
 
 
 if __name__ == "__main__":
