@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
-"""Desktop widgets for Hyprland: system rings (CPU, RAM, battery, temp) + power mode.
+"""Desktop widgets for Hyprland: system rings (CPU, RAM, battery, temp) + power mode,
+and a CLAUDE card (plan usage limits, today's tokens, running agents).
 
 Sits on the desktop (underneath windows), top-right of the screen.
 Plain GTK3 + gtk-layer-shell, nothing extra to install.
 
+Where the Claude numbers come from:
+  - 5-hour / weekly limits + per-session context: ~/.cache/claude-usage/, written by
+    ~/.claude/statusline.py (Claude Code's status line, runs after each reply)
+  - today's tokens: Claude Code's conversation logs in ~/.claude/projects/
+  - running agents: ~/.claude/hooks/agents.py (fed by Claude Code hooks)
+
 Restart after editing:
     pkill -f '^python3 .*desktop-widgets'; hyprctl dispatch "hl.dsp.exec_cmd('~/.config/hypr/widgets/desktop-widgets.py')"
 """
+import datetime
 import glob
+import html
+import importlib.util
+import json
 import math
 import os
 import subprocess
+import time
 
 import gi
 
@@ -19,10 +31,15 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell  # noqa: E402
+gi.require_version("Pango", "1.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 
 HOME = os.path.expanduser("~")
 CACHE = os.path.join(HOME, ".cache", "desktop-widgets")
+CLAUDE_USAGE = os.path.join(HOME, ".cache", "claude-usage")
+CLAUDE_LOGS = os.path.join(HOME, ".claude", "projects")
+AGENTS_PY = os.path.join(HOME, ".claude", "hooks", "agents.py")
+MAX_AGENT_ROWS = 5
 
 RING = 76          # ring diameter in screen points
 STROKE = 7
@@ -61,6 +78,17 @@ button {{
 }}
 button:hover {{ background: rgba(232, 241, 236, 0.18); }}
 button.profile {{ padding: 2px 10px; font-size: 10px; color: {SUBTEXT}; }}
+.stat {{ color: {TEXT}; font-size: 13px; font-weight: bold; }}
+.statsub {{ color: {SUBTEXT}; font-size: 10px; }}
+button.agent {{
+    background: rgba(232, 241, 236, 0.04);
+    border: 1px solid rgba(232, 241, 236, 0.08);
+    border-radius: 10px;
+    padding: 5px 9px;
+}}
+button.agent:hover {{ background: rgba(232, 241, 236, 0.12); }}
+.agentname {{ color: {TEXT}; font-size: 11px; }}
+.agentnow {{ color: #7d968b; font-size: 9px; }}
 * {{ font-family: "JetBrainsMono Nerd Font", sans-serif; }}
 """
 
@@ -185,6 +213,130 @@ class System:
         return (sum(freqs) / len(freqs) / 1e6) if freqs else 0
 
 
+# ---------- Claude readings ----------
+
+def fmt_tokens(n):
+    if n >= 1e6:
+        return f"{n / 1e6:.1f}M"
+    if n >= 1e3:
+        return f"{n / 1e3:.0f}k"
+    return str(int(n))
+
+
+def ago(t):
+    s = int(time.time() - t)
+    return f"{s}s" if s < 60 else f"{s // 60}m" if s < 3600 else f"{s // 3600}h{(s % 3600) // 60:02d}m"
+
+
+def until(t):
+    """'2h 14m' / '3d 4h' until epoch time t."""
+    s = max(0, int(t - time.time()))
+    if s >= 86400:
+        return f"{s // 86400}d {(s % 86400) // 3600}h"
+    return f"{s // 3600}h {(s % 3600) // 60:02d}m" if s >= 3600 else f"{s // 60}m"
+
+
+def load_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+class TodayTokens:
+    """Adds up today's token use from Claude Code's logs (main sessions + helper agents).
+
+    Reads each log only from where it left off last time, so it stays cheap.
+    """
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.day = datetime.date.today()
+        self.offsets, self.seen = {}, set()
+        self.input = self.cache_write = self.cache_read = self.output = self.replies = 0
+        self.by_model = {}
+
+    def scan(self):
+        if datetime.date.today() != self.day:
+            self.reset()
+        midnight = time.mktime(self.day.timetuple())
+        for path in glob.glob(os.path.join(CLAUDE_LOGS, "**", "*.jsonl"), recursive=True):
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            off = self.offsets.get(path, 0)
+            if st.st_mtime < midnight or st.st_size == off:
+                continue
+            if st.st_size < off:  # file was rewritten
+                off = 0
+            with open(path, "rb") as f:
+                f.seek(off)
+                data = f.read()
+            end = data.rfind(b"\n") + 1  # only whole lines; the rest is still being written
+            self.offsets[path] = off + end
+            for line in data[:end].splitlines():
+                if b'"usage"' in line and b'"assistant"' in line:
+                    self.add(line)
+
+    def add(self, line):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            return
+        if d.get("type") != "assistant":
+            return
+        m = d.get("message") or {}
+        u, model = m.get("usage") or {}, m.get("model") or "?"
+        key = m.get("id") or d.get("requestId") or d.get("uuid")
+        if not u or model.startswith("<") or key in self.seen:
+            return
+        try:
+            t = datetime.datetime.fromisoformat(d["timestamp"].replace("Z", "+00:00")).astimezone()
+        except (KeyError, ValueError):
+            return
+        if t.date() != self.day:
+            return
+        self.seen.add(key)
+        self.input += u.get("input_tokens") or 0
+        self.cache_write += u.get("cache_creation_input_tokens") or 0
+        self.cache_read += u.get("cache_read_input_tokens") or 0
+        self.output += u.get("output_tokens") or 0
+        self.replies += 1
+        family, *ver = model.replace("claude-", "").split("-")  # claude-opus-5-5 -> Opus 5.5
+        name = f"{family.title()} {'.'.join(ver)}".strip()
+        self.by_model[name] = self.by_model.get(name, 0) + 1
+
+    @property
+    def total(self):
+        """New tokens processed today (cache re-reads are left out: they're cheap and huge)."""
+        return self.input + self.cache_write + self.output
+
+
+def load_agents_module():
+    try:
+        spec = importlib.util.spec_from_file_location("claude_agents", AGENTS_PY)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+def limit_window(limits, key):
+    """(used %, resets_at) for a rate-limit window, or (None, None) if unknown/expired."""
+    w = (limits or {}).get(key) or {}
+    pct, reset = w.get("used_percentage"), w.get("resets_at")
+    if pct is None:
+        return None, None
+    if reset and reset < time.time():
+        return 0.0, None  # window has reset since Claude last reported
+    return float(pct), reset
+
+
 # ---------- window ----------
 
 class Widgets(Gtk.Window):
@@ -214,7 +366,14 @@ class Widgets(Gtk.Window):
         self.ring_css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(screen, self.ring_css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
 
-        self.add(self.build_system_card())
+        self.tokens = TodayTokens()
+        self.agents_mod = load_agents_module()
+        self.agent_key = None
+
+        cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        cards.pack_start(self.build_system_card(), False, False, 0)
+        cards.pack_start(self.build_claude_card(), False, False, 0)
+        self.add(cards)
 
         self.update()
         GLib.timeout_add_seconds(UPDATE_SECONDS, self.update)
@@ -257,6 +416,36 @@ class Widgets(Gtk.Window):
         card.pack_start(footer, False, False, 0)
         return card
 
+    def build_claude_card(self):
+        card = self.card()
+        title = Gtk.Label(label="CLAUDE", xalign=0)
+        title.get_style_context().add_class("title")
+        card.pack_start(title, False, False, 0)
+
+        row = Gtk.Box(spacing=14)
+        self.rings["five"] = Ring("five", "5-HOUR")
+        self.rings["week"] = Ring("week", "WEEK")
+        row.pack_start(self.rings["five"], False, False, 0)
+        row.pack_start(self.rings["week"], False, False, 0)
+
+        stats = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        stats.set_valign(Gtk.Align.CENTER)
+        self.tok_label = Gtk.Label(label="–", xalign=0)
+        self.tok_label.get_style_context().add_class("stat")
+        self.tok_sub = Gtk.Label(label="tokens today", xalign=0)
+        self.tok_sub.get_style_context().add_class("statsub")
+        self.reset_label = Gtk.Label(xalign=0)
+        self.reset_label.get_style_context().add_class("dim")
+        self.reset_label.set_margin_top(6)
+        for w in (self.tok_label, self.tok_sub, self.reset_label):
+            stats.pack_start(w, False, False, 0)
+        row.pack_start(stats, True, True, 0)
+        card.pack_start(row, False, False, 0)
+
+        self.agent_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        card.pack_start(self.agent_box, False, False, 0)
+        return card
+
     # --- updates ---
 
     def set_ring(self, key, color, pct, text):
@@ -293,14 +482,135 @@ class Widgets(Gtk.Window):
             color = CRIT if t >= 85 else (WARN if t >= 70 else BAT_C)
             changed |= self.set_ring("temp", color, t, f"{t:.0f}°")
 
+        changed |= self.update_limits()
         if changed:
             self.ring_css.load_from_data("".join(r.css() for r in self.rings.values()).encode())
 
         self.detail.set_text(f"{self.sys.ghz():.1f} GHz")
         if self.tick % 5 == 0:
             self.update_profile()
+        if self.tick % 15 == 0:  # every 30 s: token logs
+            self.update_tokens()
+        self.update_agents()
         self.tick += 1
         return True
+
+    # --- Claude ---
+
+    def update_limits(self):
+        data = load_json(os.path.join(CLAUDE_USAGE, "limits.json"))
+        changed, resets = False, []
+        for key, label, base in (("five_hour", "five", CPU_C), ("seven_day", "week", RAM_C)):
+            pct, reset = limit_window(data, key)
+            ring = self.rings[label]
+            if pct is None:
+                changed |= self.set_ring(label, base, 0, "–")
+                ring.set_tooltip_text("Shows up after Claude's next reply")
+                continue
+            color = CRIT if pct >= 90 else (WARN if pct >= 75 else base)
+            changed |= self.set_ring(label, color, pct, f"{pct:.0f}%")
+            name = "5-hour" if key == "five_hour" else "Weekly"
+            tip = f"{name} limit: {pct:.0f}% used, {100 - pct:.0f}% left"
+            if reset:
+                at = time.strftime("%a %-I:%M %p", time.localtime(reset))
+                tip += f"\nResets in {until(reset)} ({at})"
+                resets.append(f"{'5h' if key == 'five_hour' else 'wk'} ↻ {until(reset)}")
+            if data and data.get("updated"):
+                tip += f"\nLast reported {ago(data['updated'])} ago"
+            ring.set_tooltip_text(tip)
+        self.reset_label.set_text("  ".join(resets))
+        return changed
+
+    def update_tokens(self):
+        t = self.tokens
+        try:
+            t.scan()
+        except Exception:
+            return
+        self.tok_label.set_text(fmt_tokens(t.total))
+        self.tok_sub.set_text(f"tokens today · {t.replies} replies")
+        models = "\n".join(f"  {m}: {n} replies" for m, n in
+                           sorted(t.by_model.items(), key=lambda x: -x[1]))
+        tip = (f"Today so far\n"
+               f"  Output (Claude's writing): {fmt_tokens(t.output)}\n"
+               f"  New input: {fmt_tokens(t.input + t.cache_write)}\n"
+               f"  Re-read from cache: {fmt_tokens(t.cache_read)} (not counted above)\n"
+               f"\nBy model\n{models}")
+        for w in (self.tok_label, self.tok_sub):
+            w.set_tooltip_text(tip)
+
+    def update_agents(self):
+        live = []
+        if self.agents_mod:
+            try:
+                live = self.agents_mod.agents()
+            except Exception:
+                live = []
+        info = {}
+        for a in live:
+            s = load_json(os.path.join(CLAUDE_USAGE, "sessions",
+                                       "".join(c if c.isalnum() or c in "._-" else "_"
+                                               for c in a["session"]) + ".json"))
+            info[a["session"]] = s or {}
+
+        # Only rebuild the rows when something visible changed (avoids flicker).
+        key = json.dumps([(a["session"], a["status"], a.get("task"), a.get("activity"),
+                           info[a["session"]].get("context_pct"), int(time.time() - a["since"]) // 60)
+                          for a in live])
+        if key == self.agent_key:
+            return
+        self.agent_key = key
+        for child in self.agent_box.get_children():
+            child.destroy()
+
+        mod = self.agents_mod
+        if not live:
+            empty = Gtk.Label(label="No agents running", xalign=0)
+            empty.get_style_context().add_class("dim")
+            self.agent_box.pack_start(empty, False, False, 0)
+        for a in live[:MAX_AGENT_ROWS]:
+            st, s = a["status"], info[a["session"]]
+            color = mod.COLORS.get(st, SUBTEXT)
+            name = s.get("name") or a.get("project") or "?"
+            ctx = s.get("context_pct")
+            btn = Gtk.Button()
+            btn.get_style_context().add_class("agent")
+            btn.set_tooltip_text(
+                f"{name}  ({a.get('project')})\n"
+                + (f"Task: {a['task']}\n" if a.get("task") else "")
+                + (f"Now: {a['activity']}\n" if a.get("activity") else "")
+                + (f"Model: {s['model']}\n" if s.get("model") else "")
+                + (f"Context: {ctx:.0f}% full\n" if ctx is not None else "")
+                + (f"Est. cost (API prices): ${s['cost_usd']:.2f}\n" if s.get("cost_usd") else "")
+                + "Click to jump to it")
+            btn.connect("clicked", lambda _b, a=a: mod.focus(a))
+
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            top = Gtk.Box(spacing=6)
+            head = Gtk.Label(xalign=0)
+            head.set_markup(f"<span foreground='{color}'>{mod.ICONS.get(st, '○')}</span> "
+                            f"<b>{html.escape(name)}</b>")
+            head.set_ellipsize(Pango.EllipsizeMode.END)
+            head.get_style_context().add_class("agentname")
+            right = Gtk.Label()
+            right.set_markup(f"<span foreground='{color}'>{mod.LABELS.get(st, st)}</span>"
+                             f" · {ago(a['since'])}" + (f" · {ctx:.0f}%" if ctx is not None else ""))
+            right.get_style_context().add_class("agentnow")
+            top.pack_start(head, True, True, 0)
+            top.pack_end(right, False, False, 0)
+            now = Gtk.Label(label=a.get("activity") or a.get("task") or "", xalign=0)
+            now.set_ellipsize(Pango.EllipsizeMode.END)
+            now.set_max_width_chars(40)
+            now.get_style_context().add_class("agentnow")
+            box.pack_start(top, False, False, 0)
+            box.pack_start(now, False, False, 0)
+            btn.add(box)
+            self.agent_box.pack_start(btn, False, False, 0)
+        if len(live) > MAX_AGENT_ROWS:
+            more = Gtk.Label(label=f"+ {len(live) - MAX_AGENT_ROWS} more", xalign=0)
+            more.get_style_context().add_class("dim")
+            self.agent_box.pack_start(more, False, False, 0)
+        self.agent_box.show_all()
 
     def update_profile(self):
         try:
