@@ -1,0 +1,98 @@
+# Starship prompt, "Highland" colours to match the wallpaper.
+# Docs: https://starship.rs/config/
+#
+#  ( user )( ~/folder )( git branch )( python/node/... · slow-command time )
+# ❯
+
+add_newline = true
+palette = "highland"
+
+format = """
+[](sky)\
+$os\
+$username\
+[](fg:sky bg:meadow)\
+$directory\
+[](fg:meadow bg:lavender)\
+$git_branch\
+$git_status\
+[](fg:lavender bg:surface)\
+$python\
+$nodejs\
+$rust\
+$java\
+$cmd_duration\
+[](fg:surface)
+$character"""
+
+[palettes.highland]
+forest   = "#14201b"
+surface  = "#1f3029"
+text     = "#e8f1ec"
+sky      = "#8fc8e8"
+meadow   = "#a8d672"
+lavender = "#b4a7e5"
+gold     = "#e8bb66"
+teal     = "#6fc3a8"
+rose     = "#ec8a8a"
+
+[os]
+disabled = false
+style = "bg:sky fg:forest"
+format = "[$symbol ]($style)"
+
+[os.symbols]
+Arch = ""
+
+[username]
+show_always = true
+style_user = "bg:sky fg:forest bold"
+style_root = "bg:sky fg:rose bold"
+format = "[$user ]($style)"
+
+[directory]
+style = "bg:meadow fg:forest bold"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Projects" = "\U000f0770 "
+
+[git_branch]
+symbol = ""
+style = "bg:lavender fg:forest"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:lavender fg:forest"
+format = "[($all_status$ahead_behind )]($style)"
+
+[python]
+symbol = ""
+style = "bg:surface fg:gold"
+format = "[ $symbol( $version)( \\($virtualenv\\)) ]($style)"
+
+[nodejs]
+symbol = ""
+style = "bg:surface fg:meadow"
+format = "[ $symbol( $version) ]($style)"
+
+[rust]
+symbol = ""
+style = "bg:surface fg:rose"
+format = "[ $symbol( $version) ]($style)"
+
+[java]
+symbol = ""
+style = "bg:surface fg:rose"
+format = "[ $symbol( $version) ]($style)"
+
+[cmd_duration]
+min_time = 2000
+style = "bg:surface fg:gold"
+format = "[ \U000f13ab $duration ]($style)"
+
+[character]
+success_symbol = "[❯](bold fg:meadow)"
+error_symbol = "[❯](bold fg:rose)"

@@ -1,8 +1,8 @@
 # Notifications. Click one to dismiss it.
 font=JetBrainsMono Nerd Font 11
-background-color=#1e1e2ef2
-text-color=#cdd6f4
-border-color=#89b4fa
+background-color=#14201bf2
+text-color=#e8f1ec
+border-color=#8fc8e8
 border-size=2
 border-radius=10
 padding=12
@@ -12,5 +12,13 @@ default-timeout=6000
 anchor=top-right
 
 [urgency=high]
-border-color=#f38ba8
+border-color=#ec8a8a
 default-timeout=0
+
+# Claude Code permission requests (from ~/.claude/hooks/ask_popup.py)
+# left-click = allow (the default action), right-click = deny
+[category=claude.permission]
+border-color=#e8bb66
+on-button-right=invoke-action deny
+width=420
+height=300

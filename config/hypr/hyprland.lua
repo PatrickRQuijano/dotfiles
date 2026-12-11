@@ -72,6 +72,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("nm-applet --indicator")                  -- Wi-Fi icon in the bar
     hl.exec_cmd("~/.config/hypr/scripts/wifi-save-systemwide.sh") -- remember Wi-Fi passwords system-wide
     hl.exec_cmd("wl-paste --watch cliphist store")        -- clipboard history
+    hl.exec_cmd("~/.config/hypr/widgets/desktop-widgets.py") -- system rings + Claude panel on the desktop
 end)
 
 
@@ -96,8 +97,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(89b4faee)", "rgba(cba6f7ee)"}, angle = 45 },
-            inactive_border = "rgba(45475aaa)",
+            active_border   = { colors = {"rgba(8fc8e8ee)", "rgba(a8d672ee)"}, angle = 45 },
+            inactive_border = "rgba(2c4038aa)",
         },
 
         resize_on_border = true,
@@ -116,7 +117,7 @@ hl.config({
             enabled      = false, -- off to save GPU on the Intel UHD 620
             range        = 6,
             render_power = 3,
-            color        = 0xee11111b,
+            color        = 0xee0b120f,
         },
 
         blur = {
@@ -168,6 +169,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,     -- plain background if the wallpaper fails to load
         disable_hyprland_logo   = true,
+        disable_splash_rendering = true, -- no joke caption at the bottom of the wallpaper
     },
     layers = {
         allow_new_top_layers_over_existing_fullscreen = true,
@@ -321,3 +323,16 @@ hl.window_rule({
     match = { class = "^(org.pulseaudio.pavucontrol|nm-connection-editor|org.kde.polkit-kde-authentication-agent-1|hyprpolkitagent)$" },
     float = true,
 })
+
+-- Fixed homes for apps, so SUPER + number always takes you to the same thing:
+--   1 code · 2 terminals/agents (terminals open wherever you are) · 3 browser · 4 chat
+hl.window_rule({ name = "ws-code",    match = { class = "^(Code)$" },    workspace = "1" })
+hl.window_rule({ name = "ws-browser", match = { class = "^(firefox)$" }, workspace = "3" })
+hl.window_rule({ name = "ws-chat",    match = { class = "^(discord|vesktop)$" }, workspace = "4" })
+
+-- Vesktop is slightly see-through, with the wallpaper blurred behind it.
+-- First number: when focused, second: when not. Only this window pays the blur cost.
+hl.window_rule({ name = "vesktop-glass", match = { class = "^(vesktop)$" }, opacity = "0.90 0.85" })
+
+-- The SUPER + C Claude drop-down always lives on its hidden workspace
+hl.window_rule({ name = "claude-dropdown", match = { class = "^(claude-code)$" }, workspace = "special:claude" })

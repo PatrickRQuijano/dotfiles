@@ -6,15 +6,15 @@
 }
 
 window#waybar {
-    background: rgba(30, 30, 46, 0.85);
-    color: #cdd6f4;
+    background: rgba(20, 32, 27, 0.85);
+    color: #e8f1ec;
     border-radius: 10px;
-    border: 1px solid rgba(137, 180, 250, 0.3);
+    border: 1px solid rgba(143, 200, 232, 0.3);
 }
 
 tooltip {
-    background: #1e1e2e;
-    border: 1px solid #89b4fa;
+    background: #14201b;
+    border: 1px solid #8fc8e8;
     border-radius: 8px;
 }
 
@@ -23,67 +23,64 @@ tooltip {
 }
 
 #workspaces button {
-    color: #6c7086;
+    color: #5d7a6e;
     padding: 0 8px;
     border-radius: 8px;
     background: transparent;
 }
 
 #workspaces button.active {
-    color: #1e1e2e;
-    background: #89b4fa;
+    color: #14201b;
+    background: #8fc8e8;
 }
 
 #workspaces button.urgent {
-    background: #f38ba8;
-    color: #1e1e2e;
+    background: #ec8a8a;
+    color: #14201b;
 }
 
 #workspaces button:hover {
-    background: rgba(137, 180, 250, 0.25);
-    color: #cdd6f4;
+    background: rgba(143, 200, 232, 0.25);
+    color: #e8f1ec;
 }
 
 #window {
-    color: #a6adc8;
+    color: #a9c2b6;
     padding: 0 10px;
 }
 
 #clock {
     font-weight: bold;
-    color: #cdd6f4;
+    color: #e8f1ec;
 }
 
-#tray, #cpu, #memory, #backlight, #pulseaudio, #network, #battery {
+#tray, #backlight, #pulseaudio, #network, #battery {
     padding: 0 8px;
 }
 
-#cpu { color: #89dceb; }
-#memory { color: #cba6f7; }
-#backlight { color: #f9e2af; }
-#pulseaudio { color: #89b4fa; }
-#pulseaudio.muted { color: #6c7086; }
-#network { color: #a6e3a1; }
-#network.disconnected { color: #6c7086; }
-#battery { color: #a6e3a1; }
-#battery.warning:not(.charging) { color: #fab387; }
-#battery.critical:not(.charging) { color: #f38ba8; font-weight: bold; }
+#backlight { color: #e8bb66; }
+#pulseaudio { color: #8fc8e8; }
+#pulseaudio.muted { color: #5d7a6e; }
+#network { color: #6fc3a8; }
+#network.disconnected { color: #5d7a6e; }
+#battery { color: #a8d672; }
+#battery.warning:not(.charging) { color: #f0a86b; }
+#battery.critical:not(.charging) { color: #ec8a8a; font-weight: bold; }
 
 /* Pills: 8px side margin + 4px bar spacing + 8px module padding = 20px gaps,
    the same as the gap between plain text modules (8 + 4 + 8). */
-#custom-claude {
-    color: #1e1e2e;
-    background: #d97757;
-    border: 1px solid #d97757;
-    border-radius: 8px;
+
+/* Claude agents tracker (hidden when no agents are open) */
+#custom-agents {
     padding: 0 10px;
     margin: 4px 8px;
-    font-weight: bold;
+    border-radius: 8px;
+    border: 1px solid rgba(180, 167, 229, 0.4);
+    color: #b4a7e5;
 }
-
-#custom-claude:hover {
-    background: #e8957a;
-}
+#custom-agents.working { color: #8fc8e8; border-color: rgba(143, 200, 232, 0.45); }
+#custom-agents.waiting { color: #14201b; background: #e8bb66; border-color: #e8bb66; font-weight: bold; }
+#custom-agents:hover   { background: rgba(143, 200, 232, 0.15); }
 
 /* Claude auto-approve widget */
 #custom-autoapprove {
@@ -93,14 +90,14 @@ tooltip {
     border: 1px solid transparent;
     transition: all 0.3s ease;
 }
-#custom-autoapprove.on      { color: #a6e3a1; border-color: rgba(166, 227, 161, 0.35); }
-#custom-autoapprove.paused  { color: #6c7086; border-color: rgba(108, 112, 134, 0.5); }
-#custom-autoapprove.off     { color: #f38ba8; border-color: rgba(243, 139, 168, 0.4); }
-#custom-autoapprove.flash-allow { background: rgba(166, 227, 161, 0.25); }
-#custom-autoapprove.flash-ask   { background: rgba(249, 226, 175, 0.35); color: #f9e2af; }
-#custom-autoapprove:hover   { background: rgba(137, 180, 250, 0.15); }
+#custom-autoapprove.on      { color: #a8d672; border-color: rgba(168, 214, 114, 0.35); }
+#custom-autoapprove.paused  { color: #5d7a6e; border-color: rgba(93, 122, 110, 0.5); }
+#custom-autoapprove.off     { color: #ec8a8a; border-color: rgba(236, 138, 138, 0.4); }
+#custom-autoapprove.flash-allow { background: rgba(168, 214, 114, 0.25); }
+#custom-autoapprove.flash-ask   { background: rgba(232, 187, 102, 0.35); color: #e8bb66; }
+#custom-autoapprove:hover   { background: rgba(143, 200, 232, 0.15); }
 
 #custom-power {
-    color: #f38ba8;
+    color: #ec8a8a;
     padding: 0 14px 0 8px;
 }

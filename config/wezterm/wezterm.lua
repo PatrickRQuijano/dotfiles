@@ -2,15 +2,17 @@
 local wezterm = require("wezterm")
 local config = wezterm.config_builder()
 local opacity = 0.9
-local transparent_bg = "rgba(22, 24, 26, " .. opacity .. ")"
+local transparent_bg = "rgba(20, 32, 27, " .. opacity .. ")"
 
 -- Font
+config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 10
 
 -- Window
 config.initial_rows = 45
 config.initial_cols = 180
-config.window_decorations = "TITLE | RESIZE"  -- Change this line
+config.window_decorations = "NONE"  -- no title bar; Hyprland draws the border (was "TITLE | RESIZE")
+config.window_padding = { left = 14, right = 14, top = 10, bottom = 8 }
 config.window_background_opacity = opacity
 config.window_close_confirmation = "NeverPrompt"
 config.win32_system_backdrop = "Acrylic"
@@ -19,8 +21,8 @@ config.animation_fps = 60
 config.cursor_blink_rate = 250
 
 -- Colors
-config.colors = require("cyberdream")
-config.force_reverse_video_cursor = true
+config.colors = require("highland")  -- matches the wallpaper; old theme: require("cyberdream")
+config.force_reverse_video_cursor = false  -- show the lime cursor from the theme
 
 -- Tabs
 config.enable_tab_bar = true

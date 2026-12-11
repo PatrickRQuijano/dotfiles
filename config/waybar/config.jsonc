@@ -10,7 +10,7 @@
 
     "modules-left": ["hyprland/workspaces", "hyprland/window"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/claude", "custom/autoapprove", "tray", "cpu", "memory", "backlight", "pulseaudio", "network", "battery", "custom/power"],
+    "modules-right": ["custom/agents", "custom/autoapprove", "tray", "backlight", "pulseaudio", "network", "battery", "custom/power"],
 
     "hyprland/workspaces": {
         "format": "{id}",
@@ -35,21 +35,10 @@
         "spacing": 8
     },
 
-    "cpu": {
-        "format": " {usage}%",
-        "interval": 5,
-        "on-click": "wezterm start htop"
-    },
-
-    "memory": {
-        "format": " {percentage}%",
-        "interval": 5,
-        "tooltip-format": "{used:0.1f} / {total:0.1f} GiB used"
-    },
-
     "backlight": {
         "device": "intel_backlight",
-        "format": " {percent}%",
+        "format": "{icon} {percent}%",
+        "format-icons": ["󰌶", "󰛩", "󰛨"],
         "on-scroll-up": "brightnessctl set 5%+",
         "on-scroll-down": "brightnessctl set 5%-"
     },
@@ -80,10 +69,13 @@
         "tooltip-format": "{timeTo}"
     },
 
-    "custom/claude": {
-        "format": "✻ Claude",
-        "tooltip-format": "Show/hide Claude Code (SUPER + C)",
-        "on-click": "~/.config/hypr/claude-toggle.sh"
+    "custom/agents": {
+        "exec": "python3 ~/.claude/hooks/agents.py waybar",
+        "return-type": "json",
+        "interval": 3,
+        "signal": 9,
+        "tooltip": true,
+        "on-click": "python3 ~/.claude/hooks/agents.py menu"
     },
 
     "custom/autoapprove": {
