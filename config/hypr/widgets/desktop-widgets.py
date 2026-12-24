@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Desktop widgets for Hyprland: system rings (CPU, RAM, battery, temp) + power mode,
-and a CLAUDE card (plan usage limits, today's tokens, running agents).
+"""Desktop widgets for Hyprland: system rings (CPU, RAM, disk, battery, temp) + power mode,
+a CLAUDE card (plan usage limits, today's tokens, running agents),
+and a PRICES card (prices found by pricewatch.py, which a systemd timer runs every 4 hours).
 
 Sits on the desktop (underneath windows), top-right of the screen.
 Plain GTK3 + gtk-layer-shell, nothing extra to install.
@@ -47,6 +48,8 @@ CLAUDE_USAGE = os.path.join(HOME, ".cache", "claude-usage")
 CLAUDE_LOGS = os.path.join(HOME, ".claude", "projects")
 AGENTS_PY = os.path.join(HOME, ".claude", "hooks", "agents.py")
 MAX_AGENT_ROWS = 5
+PRICE_DIR = os.path.join(HOME, ".local", "state", "pricewatch")
+PRICE_CONFIG = os.path.join(os.path.dirname(os.path.realpath(__file__)), "pricewatch.json")
 
 RING = 76          # ring diameter in screen points
 STROKE = 7
@@ -55,6 +58,7 @@ UPDATE_SECONDS = 2
 # Highland colours (from the wallpaper), matching the top bar
 TEXT, SUBTEXT = "#e8f1ec", "#a9c2b6"
 CPU_C, RAM_C, BAT_C, TEMP_C = "#8fc8e8", "#b4a7e5", "#a8d672", "#e8bb66"  # sky, rock lavender, meadow, dragon gold
+DISK_C = "#9ad6c4"  # glacier teal, between sky and meadow
 WARN, CRIT = "#f0a86b", "#ec8a8a"
 
 PROFILES = ["power-saver", "balanced", "performance"]
@@ -96,6 +100,9 @@ button.agent {{
 button.agent:hover {{ background: rgba(232, 241, 236, 0.12); }}
 .agentname {{ color: {TEXT}; font-size: 11px; }}
 .agentnow {{ color: #7d968b; font-size: 9px; }}
+.price {{ color: {TEXT}; font-size: 11px; font-weight: bold; }}
+.price-deal {{ color: #a8d672; }}
+.price-out {{ color: #5d7a6e; font-weight: normal; }}
 .bignum {{ color: {TEXT}; font-size: 17px; font-weight: bold; }}
 .ok {{ color: #a8d672; font-size: 11px; }}
 .pending {{ color: #e8bb66; font-size: 11px; font-weight: bold; }}
@@ -219,6 +226,17 @@ class System:
             info[k] = int(v.split()[0])
         used = info["MemTotal"] - info["MemAvailable"]
         return 100 * used / info["MemTotal"], used / 1048576, info["MemTotal"] / 1048576
+
+    @staticmethod
+    def disk(path="/"):
+        """Space on the drive holding `path`: (percent used, used GB, total GB, free GB), like `df`."""
+        st = os.statvfs(path)
+        total = st.f_blocks * st.f_frsize
+        free = st.f_bavail * st.f_frsize
+        used = total - st.f_bfree * st.f_frsize
+        gb = 1e9
+        pct = 100 * used / (used + free) if used + free else 0
+        return pct, used / gb, total / gb, free / gb
 
     def battery(self):
         if not self.bat:
@@ -503,6 +521,8 @@ class Widgets(Gtk.Window):
         cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         cards.pack_start(self.build_system_card(), False, False, 0)
         cards.pack_start(self.build_claude_card(), False, False, 0)
+        cards.pack_start(self.build_prices_card(), False, False, 0)
+        self.price_key = None
         self.add(cards)
 
         self.update()
@@ -527,6 +547,7 @@ class Widgets(Gtk.Window):
         self.rings = {
             "cpu": Ring("cpu", "CPU"),
             "ram": Ring("ram", "RAM"),
+            "disk": Ring("disk", "DISK"),
             "bat": Ring("bat", "BATTERY"),
             "temp": Ring("temp", "TEMP"),
         }
@@ -576,6 +597,26 @@ class Widgets(Gtk.Window):
         card.pack_start(self.agent_box, False, False, 0)
         return card
 
+    def build_prices_card(self):
+        card = self.card()
+        head = Gtk.Box(spacing=8)
+        title = Gtk.Label(label="PRICES", xalign=0)
+        title.get_style_context().add_class("title")
+        head.pack_start(title, True, True, 0)
+        self.price_btn = Gtk.Button(label="Check now")
+        self.price_btn.get_style_context().add_class("profile")
+        self.price_btn.set_tooltip_text("Ask Claude for fresh prices now (takes a minute or two)")
+        self.price_btn.connect("clicked", self.check_prices)
+        head.pack_end(self.price_btn, False, False, 0)
+        card.pack_start(head, False, False, 0)
+        self.price_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        card.pack_start(self.price_box, False, False, 0)
+        self.price_foot = Gtk.Label(xalign=0)
+        self.price_foot.get_style_context().add_class("dim")
+        self.price_foot.set_tooltip_text(f"Edit what to watch in {PRICE_CONFIG}")
+        card.pack_start(self.price_foot, False, False, 0)
+        return card
+
     # --- updates ---
 
     def set_ring(self, key, color, pct, text):
@@ -595,6 +636,13 @@ class Widgets(Gtk.Window):
         ram, used, total = self.sys.ram()
         changed |= self.set_ring("ram", CRIT if ram > 90 else RAM_C, ram, f"{ram:.0f}%")
         self.rings["ram"].set_tooltip_text(f"{used:.1f} / {total:.1f} GiB used")
+
+        if self.tick % 15 == 0:  # every 30 s: drive space barely moves
+            dpct, dused, dtotal, dfree = self.sys.disk()
+            color = CRIT if dpct > 95 else (WARN if dpct > 85 else DISK_C)
+            changed |= self.set_ring("disk", color, dpct, f"{dfree:.0f}G")
+            self.rings["disk"].set_tooltip_text(
+                f"{dfree:.0f} GB free\n{dused:.0f} of {dtotal:.0f} GB used ({dpct:.0f}%)")
 
         cap, status = self.sys.battery()
         if cap is None:
@@ -622,6 +670,8 @@ class Widgets(Gtk.Window):
         if self.tick % 15 == 0:  # every 30 s: token logs
             self.update_tokens()
         self.update_agents()
+        if self.tick % 5 == 0:  # every 10 s: price results
+            self.update_prices()
         self.tick += 1
         return True
 
@@ -741,6 +791,96 @@ class Widgets(Gtk.Window):
             more.get_style_context().add_class("dim")
             self.agent_box.pack_start(more, False, False, 0)
         self.agent_box.show_all()
+
+    # --- prices ---
+
+    def check_prices(self, *_):
+        subprocess.Popen(["systemctl", "--user", "start", "--no-block", "pricewatch.service"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.price_btn.set_label("Checking…")
+        self.price_btn.set_sensitive(False)
+
+    def update_prices(self):
+        running = os.path.exists(os.path.join(PRICE_DIR, "running"))
+        results_path = os.path.join(PRICE_DIR, "results.json")
+        results = (load_json(results_path) or {}).get("items", {})
+        items = (load_json(PRICE_CONFIG) or {}).get("items", [])
+        checked = max([r.get("checked") or 0 for r in results.values() if r] or [0])
+        self.price_btn.set_label("Checking…" if running else "Check now")
+        self.price_btn.set_sensitive(not running)
+        self.price_foot.set_text(("Checking prices…" if running else
+                                  f"checked {ago(checked)} ago · every 4 h") if checked else
+                                 ("Checking prices…" if running else "Not checked yet"))
+        key = json.dumps([items, results], sort_keys=True)
+        if key == self.price_key:
+            return
+        self.price_key = key
+        for child in self.price_box.get_children():
+            child.destroy()
+        if not items:
+            empty = Gtk.Label(label="Nothing on the watch list", xalign=0)
+            empty.get_style_context().add_class("dim")
+            self.price_box.pack_start(empty, False, False, 0)
+        for item in items:
+            r = results.get(item["name"]) or {}
+            top, target = r.get("best"), item.get("target")
+            offers = sorted(r.get("offers") or [],
+                            key=lambda o: (not o.get("in_stock"),
+                                           o["price"] if isinstance(o.get("price"), (int, float)) else 1e9))
+            row = Gtk.Box(spacing=6)
+            name = Gtk.Label(xalign=0)
+            name.set_markup(f"<b>{html.escape(item['name'])}</b>")
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            name.get_style_context().add_class("agentname")
+            row.pack_start(name, True, True, 0)
+            best = Gtk.Label()
+            best.get_style_context().add_class("price")
+            if top:
+                best.set_text(f"${top['price']:,.0f} · {top['store']}")
+                if target is not None and top["price"] <= target:
+                    best.get_style_context().add_class("price-deal")
+            else:
+                best.set_text("out of stock" if offers else "…")
+                best.get_style_context().add_class("price-out")
+            row.pack_end(best, False, False, 0)
+            self.price_box.pack_start(row, False, False, 0)
+            if target is not None:
+                t = Gtk.Label(label=f"alert at ${target:,.0f} or less", xalign=0)
+                t.get_style_context().add_class("agentnow")
+                self.price_box.pack_start(t, False, False, 0)
+            for o in offers:
+                self.price_box.pack_start(self.offer_row(o, o is top or o == top), False, False, 0)
+            if r.get("error"):
+                err = Gtk.Label(label="Last check failed (hover)", xalign=0)
+                err.get_style_context().add_class("agentnow")
+                err.set_tooltip_text(r["error"])
+                self.price_box.pack_start(err, False, False, 0)
+        self.price_box.show_all()
+
+    @staticmethod
+    def offer_row(o, is_best):
+        btn = Gtk.Button()
+        btn.get_style_context().add_class("approw")
+        row = Gtk.Box(spacing=6)
+        dot = Gtk.Label()
+        dot.set_markup(f"<span foreground='{BAT_C if is_best else '#5d7a6e'}'>{'●' if is_best else '·'}</span>")
+        row.pack_start(dot, False, False, 0)
+        store = Gtk.Label(label=o.get("store", "?"), xalign=0)
+        store.get_style_context().add_class("agentnow" if not o.get("in_stock") else "agentname")
+        row.pack_start(store, True, True, 0)
+        has_price = isinstance(o.get("price"), (int, float))
+        price = Gtk.Label(label=(f"${o['price']:,.2f}" if has_price else "—")
+                          + ("" if o.get("in_stock") else "  sold out"))
+        price.get_style_context().add_class("price")
+        if not o.get("in_stock"):
+            price.get_style_context().add_class("price-out")
+        row.pack_end(price, False, False, 0)
+        btn.add(row)
+        btn.set_tooltip_text((o.get("note") or "") + ("\n" if o.get("note") else "") + "Click to open the store page")
+        if o.get("url"):
+            btn.connect("clicked", lambda _b, u=o["url"]: subprocess.Popen(
+                ["xdg-open", u], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        return btn
 
     def update_profile(self):
         try:

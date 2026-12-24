@@ -1,0 +1,11 @@
+{
+  "_help": "Things to watch. target = alert when the best price is at or below this (null = alert on any drop). Re-run a check with right-click on the widget.",
+  "items": [
+    {
+      "name": "Canon PowerShot SX740 HS",
+      "short": "SX740",
+      "target": null,
+      "stores": ["Best Buy", "Amazon", "B&H Photo", "Adorama", "Walmart"]
+    }
+  ]
+}
