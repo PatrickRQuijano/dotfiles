@@ -74,6 +74,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("~/.config/hypr/scripts/update-check.sh")         -- pop-up if updates are available
     hl.exec_cmd("wl-paste --watch cliphist store")        -- clipboard history
     hl.exec_cmd("~/.config/hypr/widgets/desktop-widgets.py") -- system rings + Claude panel on the desktop
+    hl.exec_cmd("~/Projects/shorts-maker/scripts/open-app.sh") -- Shorts maker app window (workspace 5)
 end)
 
 
@@ -326,10 +327,12 @@ hl.window_rule({
 })
 
 -- Fixed homes for apps, so SUPER + number always takes you to the same thing:
---   1 code · 2 terminals/agents (terminals open wherever you are) · 3 browser · 4 chat
+--   1 code · 2 terminals/agents (terminals open wherever you are) · 3 browser · 4 chat · 5 Shorts maker
 hl.window_rule({ name = "ws-code",    match = { class = "^(Code)$" },    workspace = "1" })
 hl.window_rule({ name = "ws-browser", match = { class = "^(firefox)$" }, workspace = "3" })
 hl.window_rule({ name = "ws-chat",    match = { class = "^(discord|vesktop)$" }, workspace = "4" })
+-- 5 Shorts maker (its own Chrome app window); "silent" so it doesn't pull you there at login
+hl.window_rule({ name = "ws-shorts",  match = { class = "^(chrome-127\\.0\\.0\\.1__-Default)$" }, workspace = "5 silent" })
 
 -- Vesktop is slightly see-through, with the wallpaper blurred behind it.
 -- First number: when focused, second: when not. Only this window pays the blur cost.
