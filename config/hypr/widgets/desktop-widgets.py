@@ -1032,7 +1032,7 @@ class AppsWindow(Gtk.Window):
             ctx.add_class("ok")
         parts = [f"checked {when(p.checked)}"] if p.checked else []
         if p.last_full:
-            parts.append(f"updated {when(p.last_full).split(' ')[0]}")
+            parts.append(f"updated {re.sub(r' [0-9]+:.*', '', when(p.last_full))}")
         line = " · ".join(parts)
         self.last.set_text(line[:1].upper() + line[1:])
         tip = []
