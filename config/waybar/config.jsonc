@@ -4,7 +4,7 @@
     "position": "top",
     "height": 32,
     "margin-top": 6,
-    "margin-left": 8,
+    "margin-left": 58, // room for the logo button (hypr/widgets/hub.py)
     "margin-right": 8,
     "spacing": 4,
 

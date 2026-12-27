@@ -5,3 +5,6 @@
 __pycache__/
 *.log
 *.paused
+# Personal pictures for the logo button and its panel (this repo is public)
+config/hypr/widgets/logo.*
+config/hypr/widgets/photo.*

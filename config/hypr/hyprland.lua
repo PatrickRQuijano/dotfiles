@@ -73,7 +73,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("~/.config/hypr/scripts/wifi-save-systemwide.sh") -- remember Wi-Fi passwords system-wide
     hl.exec_cmd("~/.config/hypr/scripts/update-check.sh")         -- pop-up if updates are available
     hl.exec_cmd("wl-paste --watch cliphist store")        -- clipboard history
-    hl.exec_cmd("~/.config/hypr/widgets/desktop-widgets.py") -- system rings + Claude panel on the desktop
+    hl.exec_cmd("~/.config/hypr/widgets/hub.py")          -- logo button in the bar + the panel it opens
     hl.exec_cmd("~/Projects/shorts-maker/scripts/open-app.sh") -- Shorts maker app window (workspace 5)
 end)
 

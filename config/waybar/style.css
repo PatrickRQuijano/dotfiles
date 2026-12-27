@@ -57,6 +57,7 @@ tooltip {
 }
 
 #clock {
+    margin-right: 14px; /* nudges it back to mid-screen, since the bar starts after the logo */
     font-weight: bold;
     color: #e8f1ec;
 }
