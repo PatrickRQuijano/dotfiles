@@ -1,57 +1,32 @@
-// Left bar. Docs: https://github.com/Alexays/Waybar/wiki
-// The frame around the screen and the drop-down panel are hypr/widgets/shell.py;
-// its BAR setting must match "width" here.
+// Top bar. Docs: https://github.com/Alexays/Waybar/wiki
 {
     "layer": "top",
-    "position": "left",
-    "width": 46,
-    "spacing": 0,
+    "position": "top",
+    "height": 32,
+    "margin-top": 6,
+    "margin-left": 8,
+    "margin-right": 8,
+    "spacing": 4,
 
-    "modules-left": ["custom/logo", "hyprland/workspaces", "hyprland/window"],
-    "modules-right": ["custom/agents", "custom/autoapprove", "tray", "clock", "group/status", "custom/power"],
-
-    "custom/logo": {
-        "justify": "center",
-        "format": "󰣇",
-        "tooltip-format": "Open the panel (SUPER + D)",
-        "on-click": "gapplication action local.patrick.shell toggle"
-    },
-
-    "group/status": {
-        "orientation": "inherit",
-        "modules": ["pulseaudio", "backlight", "network", "battery"]
-    },
+    "modules-left": ["hyprland/workspaces", "hyprland/window"],
+    "modules-center": ["clock"],
+    "modules-right": ["custom/agents", "custom/autoapprove", "tray", "backlight", "pulseaudio", "network", "battery", "custom/power"],
 
     "hyprland/workspaces": {
-        "format": "{icon}{windows}",
-        "format-icons": { "active": "󰝥", "empty": "•", "default": "󰝦" },
-        // Icon for each open window, under its workspace. "\n" puts it on its own line.
-        "format-window-separator": "",
-        "window-rewrite-default": "\n󰣆",
-        "window-rewrite": {
-            "class<firefox>": "\n󰈹",
-            "class<Code>": "\n󰨞",
-            "class<.*wezterm.*>": "\n󰆍",
-            "class<(discord|vesktop)>": "\n󰙯",
-            "class<.*dolphin.*>": "\n󰉋",
-            "class<chrome-127.*>": "\n󰕧"
-        },
+        "format": "{id}",
         "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
         "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
         "persistent-workspaces": { "*": 5 }
     },
 
     "hyprland/window": {
-        "max-length": 16,
-        "rotate": 90,
+        "max-length": 50,
         "separate-outputs": true
     },
 
     "clock": {
-        "justify": "center",
-        "format": "󰃭\n{:%H\n%M}",
-        "tooltip-format": "{:%A %d %B}\n\n<tt>{calendar}</tt>",
-        "on-click": "gapplication action local.patrick.shell open \"'dashboard'\"",
+        "format": "{:%a %d %b  %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
         "calendar": { "mode": "month", "format": { "today": "<b><u>{}</u></b>" } }
     },
 
@@ -62,17 +37,15 @@
 
     "backlight": {
         "device": "intel_backlight",
-        "format": "{icon}",
-        "tooltip-format": "Brightness {percent}%",
+        "format": "{icon} {percent}%",
         "format-icons": ["󰌶", "󰛩", "󰛨"],
         "on-scroll-up": "brightnessctl set 5%+",
         "on-scroll-down": "brightnessctl set 5%-"
     },
 
     "pulseaudio": {
-        "format": "{icon}",
-        "tooltip-format": "Volume {volume}%",
-        "format-muted": "",
+        "format": "{icon} {volume}%",
+        "format-muted": " muted",
         "format-icons": { "default": ["", "", ""] },
         "on-click": "pavucontrol",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -80,26 +53,24 @@
     },
 
     "network": {
-        "format-wifi": "",
-        "format-ethernet": "",
-        "format-disconnected": "",
+        "format-wifi": " {essid}",
+        "format-ethernet": " wired",
+        "format-disconnected": " off",
         "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}",
         "on-click": "nm-connection-editor"
     },
 
     "battery": {
-        "justify": "center",
         "states": { "warning": 25, "critical": 10 },
-        "format": "{icon}\n{capacity}",
-        "format-charging": "\n{capacity}",
-        "format-plugged": "\n{capacity}",
+        "format": "{icon} {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-plugged": " {capacity}%",
         "format-icons": ["", "", "", "", ""],
         "tooltip-format": "{timeTo}"
     },
 
     "custom/agents": {
-        "justify": "center",
-        "exec": "python3 ~/.claude/hooks/agents.py waybar | sed -uE ':a; s/^(\\{\"text\": \"[^\"]*[^ \"])  +/\\1\\\\n/; ta'",
+        "exec": "python3 ~/.claude/hooks/agents.py waybar",
         "return-type": "json",
         "interval": 3,
         "signal": 9,
@@ -108,8 +79,7 @@
     },
 
     "custom/autoapprove": {
-        "justify": "center",
-        "exec": "python3 ~/.claude/hooks/aa-widget.py status | sed -uE 's/^(\\{\"text\": \"[^ \"]*)[^\"]*/\\1/'",
+        "exec": "python3 ~/.claude/hooks/aa-widget.py status",
         "return-type": "json",
         "interval": 5,
         "signal": 8,
@@ -118,7 +88,6 @@
     },
 
     "custom/power": {
-        "justify": "center",
         "format": "",
         "tooltip-format": "Power menu",
         "on-click": "~/.config/hypr/powermenu.sh"

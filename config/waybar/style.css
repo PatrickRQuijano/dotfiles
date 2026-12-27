@@ -1,107 +1,96 @@
-/* Left bar. Same solid background as the screen frame and panel (hypr/widgets/shell.py),
-   so the three look like one piece. Lavender is the accent. */
+/* See-through bar: only the buttons have a background, the wallpaper shows between them */
 * {
     font-family: "JetBrainsMono Nerd Font", "Font Awesome 7 Free", sans-serif;
     font-size: 13px;
     min-height: 0;
-    min-width: 0;
 }
 
 window#waybar {
-    background: #14201b;
+    background: transparent;
     color: #e8f1ec;
 }
 
+/* The background behind each button */
+#workspaces, #window, #clock, #tray, #backlight, #pulseaudio, #network, #battery,
+#custom-agents, #custom-autoapprove, #custom-power {
+    background: rgba(20, 32, 27, 0.82);
+    border-radius: 10px;
+    margin: 0 2px;
+    padding: 0 12px;
+}
+/* No empty box when no window is open */
+window#waybar.empty #window { background: transparent; }
+
 tooltip {
     background: #14201b;
-    border: 1px solid #b4a7e5;
-    border-radius: 12px;
+    border: 1px solid #8fc8e8;
+    border-radius: 8px;
 }
 
-#custom-logo {
-    color: #b4a7e5;
-    font-size: 22px;
-    padding: 10px 0 8px 0;
-}
-#custom-logo:hover { color: #e8f1ec; }
-
-/* Fill the bar's width so the icons sit in the middle */
-#custom-logo, #custom-power { min-width: 46px; }
-#custom-agents, #custom-autoapprove { min-width: 32px; }
-
-/* Pills */
-#workspaces, #status {
-    background: rgba(232, 241, 236, 0.06);
-    border-radius: 17px;
-    margin: 4px 6px;
-    padding: 4px 0;
-}
+#workspaces { padding: 0 4px; }
 
 #workspaces button {
-    color: #a9c2b6;
-    padding: 4px 0;
-    margin: 1px 3px;
-    border: none;
-    border-radius: 14px;
+    color: #5d7a6e;
+    padding: 0 8px;
+    margin: 4px 0;
+    border-radius: 7px;
     background: transparent;
-    box-shadow: none;
 }
-#workspaces button label { font-size: 16px; }
-#workspaces button.empty { color: #5d7a6e; }
-#workspaces button.active { color: #14201b; background: #b4a7e5; }
-#workspaces button.urgent { color: #14201b; background: #ec8a8a; }
-#workspaces button:hover { background: rgba(180, 167, 229, 0.25); color: #e8f1ec; }
+
+#workspaces button.active {
+    color: #14201b;
+    background: #8fc8e8;
+}
+
+#workspaces button.urgent {
+    background: #ec8a8a;
+    color: #14201b;
+}
+
+#workspaces button:hover {
+    background: rgba(143, 200, 232, 0.25);
+    color: #e8f1ec;
+}
 
 #window {
-    color: #b4a7e5;
-    padding: 10px 0;
+    color: #a9c2b6;
 }
-
-#tray { padding: 6px 0; }
 
 #clock {
-    color: #b4a7e5;
-    font-size: 15px;
     font-weight: bold;
-    padding: 8px 0;
+    color: #e8f1ec;
 }
 
-#backlight, #pulseaudio, #network, #battery {
-    font-size: 15px;
-    padding: 3px 0;
-}
 #backlight { color: #e8bb66; }
 #pulseaudio { color: #8fc8e8; }
 #pulseaudio.muted { color: #5d7a6e; }
 #network { color: #6fc3a8; }
 #network.disconnected { color: #5d7a6e; }
-#battery { color: #a8d672; font-size: 13px; }
+#battery { color: #a8d672; }
 #battery.warning:not(.charging) { color: #f0a86b; }
 #battery.critical:not(.charging) { color: #ec8a8a; font-weight: bold; }
 
 /* Claude agents tracker (hidden when no agents are open) */
-#custom-agents, #custom-autoapprove {
-    margin: 4px 6px;
-    padding: 6px 0;
-    border-radius: 12px;
-    border: 1px solid transparent;
+#custom-agents {
+    border: 1px solid rgba(180, 167, 229, 0.4);
+    color: #b4a7e5;
 }
-#custom-agents { color: #b4a7e5; border-color: rgba(180, 167, 229, 0.4); }
 #custom-agents.working { color: #8fc8e8; border-color: rgba(143, 200, 232, 0.45); }
 #custom-agents.waiting { color: #14201b; background: #e8bb66; border-color: #e8bb66; font-weight: bold; }
-#custom-agents:hover   { background: rgba(143, 200, 232, 0.15); }
+#custom-agents:hover   { background: rgba(44, 64, 56, 0.95); color: #e8f1ec; }
 
 /* Claude auto-approve widget */
-#custom-autoapprove { transition: all 0.3s ease; }
+#custom-autoapprove {
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
 #custom-autoapprove.on      { color: #a8d672; border-color: rgba(168, 214, 114, 0.35); }
 #custom-autoapprove.paused  { color: #5d7a6e; border-color: rgba(93, 122, 110, 0.5); }
 #custom-autoapprove.off     { color: #ec8a8a; border-color: rgba(236, 138, 138, 0.4); }
 #custom-autoapprove.flash-allow { background: rgba(168, 214, 114, 0.25); }
 #custom-autoapprove.flash-ask   { background: rgba(232, 187, 102, 0.35); color: #e8bb66; }
-#custom-autoapprove:hover   { background: rgba(143, 200, 232, 0.15); }
+#custom-autoapprove:hover   { background: rgba(44, 64, 56, 0.95); }
 
 #custom-power {
     color: #ec8a8a;
-    font-size: 16px;
-    padding: 4px 0 12px 0;
 }

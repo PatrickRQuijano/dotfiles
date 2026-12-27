@@ -18,7 +18,6 @@
 --   SUPER + S                show/hide scratchpad
 --   SUPER + SHIFT + S        send window to scratchpad
 --   SUPER + C                show/hide Claude Code
---   SUPER + D                show/hide the drop-down panel (or push the mouse to the top edge)
 --   SUPER + V                clipboard history
 --   SUPER + L                lock screen
 --   SUPER + SHIFT + E        log out of Hyprland
@@ -74,7 +73,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("~/.config/hypr/scripts/wifi-save-systemwide.sh") -- remember Wi-Fi passwords system-wide
     hl.exec_cmd("~/.config/hypr/scripts/update-check.sh")         -- pop-up if updates are available
     hl.exec_cmd("wl-paste --watch cliphist store")        -- clipboard history
-    hl.exec_cmd("~/.config/hypr/widgets/shell.py")        -- screen frame + drop-down panel (SUPER + D)
+    hl.exec_cmd("~/.config/hypr/widgets/desktop-widgets.py") -- system rings + Claude panel on the desktop
     hl.exec_cmd("~/Projects/shorts-maker/scripts/open-app.sh") -- Shorts maker app window (workspace 5)
 end)
 
@@ -95,8 +94,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "kde") -- KDE apps keep their Breeze look
 hl.config({
     general = {
         gaps_in  = 4,
-        -- 8 px screen frame (widgets/shell.py) + 6 px of wallpaper; the left bar reserves its own space
-        gaps_out = { top = 14, right = 14, bottom = 14, left = 6 },
+        gaps_out = 8,
 
         border_size = 2,
 
@@ -229,7 +227,6 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser))
-hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd("gapplication action local.patrick.shell toggle"))
 hl.bind(mainMod .. " + V",      hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu --prompt 'Clipboard: ' | cliphist decode | wl-copy"))
 
 -- Windows
@@ -340,9 +337,6 @@ hl.window_rule({ name = "ws-shorts",  match = { class = "^(chrome-127\\.0\\.0\\.
 -- Vesktop is slightly see-through, with the wallpaper blurred behind it.
 -- First number: when focused, second: when not. Only this window pays the blur cost.
 hl.window_rule({ name = "vesktop-glass", match = { class = "^(vesktop)$" }, opacity = "0.90 0.85" })
-
--- The panel slides out of the top edge
-hl.layer_rule({ name = "shell-panel-slide", match = { namespace = "^shell-panel$" }, animation = "slide top" })
 
 -- The SUPER + C Claude drop-down always lives on its hidden workspace
 hl.window_rule({ name = "claude-dropdown", match = { class = "^(claude-code)$" }, workspace = "special:claude" })
